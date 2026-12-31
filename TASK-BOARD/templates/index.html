@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A simple task management application.">
+    <title>TaskBoard | Get things done</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="topbar">
+            <a class="brand" href="/">
+                <span class="brand-mark">T</span>
+                <span>TaskBoard</span>
+            </a>
+            <span class="status"><span class="status-dot"></span> All systems operational</span>
+        </header>
+
+        <section class="hero">
+            <div>
+                <p class="eyebrow">YOUR WORKSPACE</p>
+                <h1>Make today <span>count.</span></h1>
+                <p class="subtitle">A little progress every day adds up to big results.</p>
+            </div>
+            <div class="date-card">
+                <span class="date-label">YOUR TASKS</span>
+                <strong id="task-count">0</strong>
+                <span class="date-caption">in your workspace</span>
+            </div>
+        </section>
+
+        <section class="content-grid">
+            <section class="panel form-panel">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">NEW ITEM</p>
+                        <h2>Add a task</h2>
+                    </div>
+                    <span class="plus-icon">+</span>
+                </div>
+                <form id="task-form">
+                    <label for="task-title">Task title</label>
+                    <input id="task-title" name="title" maxlength="120"
+                           placeholder="e.g. Deploy application to AWS" required>
+                    <label for="task-description">Description <span>(optional)</span></label>
+                    <textarea id="task-description" name="description" maxlength="500"
+                              rows="4" placeholder="Add a few details..."></textarea>
+                    <button class="primary-button" type="submit">Add to my board <span>→</span></button>
+                    <p id="form-message" class="form-message" role="status"></p>
+                </form>
+            </section>
+
+            <section class="panel tasks-panel">
+                <div class="panel-heading tasks-heading">
+                    <div>
+                        <p class="eyebrow">YOUR LIST</p>
+                        <h2>Tasks</h2>
+                    </div>
+                    <div class="filters" aria-label="Filter tasks">
+                        <button class="filter-button active" data-filter="all" type="button">All</button>
+                        <button class="filter-button" data-filter="active" type="button">Active</button>
+                        <button class="filter-button" data-filter="completed" type="button">Done</button>
+                    </div>
+                </div>
+                <div id="task-list" class="task-list">
+                    <div class="loading-state">Loading your tasks...</div>
+                </div>
+            </section>
+        </section>
+        <footer>Built with Flask · SQLite · Docker</footer>
+    </main>
+    <script>
+        const taskList = document.getElementById("task-list");
+        const taskForm = document.getElementById("task-form");
+        const taskCount = document.getElementById("task-count");
+        const formMessage = document.getElementById("form-message");
+        let tasks = [];
+        let currentFilter = "all";
+
+        async function apiRequest(url, options = {}) {
+            const response = await fetch(url, {
+                headers: { "Content-Type": "application/json" },
+                ...options
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Something went wrong.");
+            return data;
+        }
+
+        function renderTasks() {
+            taskCount.textContent = tasks.length;
+            const visibleTasks = tasks.filter(task => {
+                if (currentFilter === "active") return !task.completed;
+                if (currentFilter === "completed") return Boolean(task.completed);
+                return true;
+            });
+
+            taskList.replaceChildren();
+            if (visibleTasks.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "empty-state";
+                empty.innerHTML = '<div class="empty-icon">✓</div><h3>Nothing here yet</h3><p>Add a task or choose another filter.</p>';
+                taskList.appendChild(empty);
+                return;
+            }
+
+            visibleTasks.forEach(task => {
+                const item = document.createElement("article");
+                item.className = `task-item${task.completed ? " completed" : ""}`;
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = Boolean(task.completed);
+                checkbox.setAttribute("aria-label", `Mark ${task.title} complete`);
+                checkbox.addEventListener("change", () => updateTask(task.id, checkbox.checked));
+
+                const content = document.createElement("div");
+                content.className = "task-content";
+                const title = document.createElement("h3");
+                title.textContent = task.title;
+                content.appendChild(title);
+                if (task.description) {
+                    const description = document.createElement("p");
+                    description.textContent = task.description;
+                    content.appendChild(description);
+                }
+
+                const remove = document.createElement("button");
+                remove.className = "delete-button";
+                remove.type = "button";
+                remove.textContent = "Delete";
+                remove.setAttribute("aria-label", `Delete ${task.title}`);
+                remove.addEventListener("click", () => deleteTask(task.id));
+
+                item.append(checkbox, content, remove);
+                taskList.appendChild(item);
+            });
+        }
+
+        async function loadTasks() {
+            try {
+                tasks = await apiRequest("/api/tasks");
+                renderTasks();
+            } catch (error) {
+                taskList.textContent = error.message;
+            }
+        }
+
+        async function updateTask(id, completed) {
+            try {
+                await apiRequest(`/api/tasks/${id}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ completed })
+                });
+                await loadTasks();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        async function deleteTask(id) {
+            try {
+                await apiRequest(`/api/tasks/${id}`, { method: "DELETE" });
+                await loadTasks();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        taskForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const formData = new FormData(taskForm);
+            const payload = {
+                title: formData.get("title"),
+                description: formData.get("description")
+            };
+            try {
+                await apiRequest("/api/tasks", {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                taskForm.reset();
+                formMessage.textContent = "Task added successfully.";
+                formMessage.className = "form-message success";
+                currentFilter = "all";
+                document.querySelectorAll(".filter-button").forEach(button => {
+                    button.classList.toggle("active", button.dataset.filter === "all");
+                });
+                await loadTasks();
+            } catch (error) {
+                formMessage.textContent = error.message;
+                formMessage.className = "form-message error";
+            }
+        });
+
+        document.querySelectorAll(".filter-button").forEach(button => {
+            button.addEventListener("click", () => {
+                currentFilter = button.dataset.filter;
+                document.querySelectorAll(".filter-button").forEach(item => {
+                    item.classList.toggle("active", item === button);
+                });
+                renderTasks();
+            });
+        });
+
+        loadTasks();
+    </script>
+</body>
+</html>
