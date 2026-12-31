@@ -87,7 +87,7 @@ jobs:
           docker build -t ${IMAGE_URI} ./TASK-BOARD
 
       - name: Image-Scanning
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ steps.Build.outputs.Image_uri }}
           format: table
