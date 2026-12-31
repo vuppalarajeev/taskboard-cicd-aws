@@ -6,6 +6,7 @@ from flask import Flask, jsonify, render_template, request
 
 
 def create_app(test_config=None):
+    """Test Configuration"""
     app = Flask(__name__)
     app.config.from_mapping(
         DATABASE=os.environ.get("TASKBOARD_DATABASE", str(Path(app.instance_path) / "taskboard.db"))
@@ -17,6 +18,7 @@ def create_app(test_config=None):
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     def get_db():
+        """Database"""
         db_path = app.config["DATABASE"]
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         connection = sqlite3.connect(db_path)
@@ -24,6 +26,7 @@ def create_app(test_config=None):
         return connection
 
     def init_db():
+        """Table Creation"""
         with get_db() as connection:
             connection.execute(
                 """
@@ -41,14 +44,17 @@ def create_app(test_config=None):
 
     @app.get("/")
     def index():
+        """Index"""
         return render_template("index.html")
 
     @app.get("/health")
     def health():
+        """Health"""
         return jsonify({"status": "healthy"}), 200
 
     @app.get("/api/tasks")
     def list_tasks():
+        """Tasks"""
         with get_db() as connection:
             rows = connection.execute(
                 "SELECT id, title, description, completed, created_at "
@@ -58,6 +64,7 @@ def create_app(test_config=None):
 
     @app.post("/api/tasks")
     def create_task():
+        """Task Creation"""
         data = request.get_json(silent=True) or {}
         title = str(data.get("title", "")).strip()
         description = str(data.get("description", "")).strip()
@@ -84,6 +91,7 @@ def create_app(test_config=None):
 
     @app.patch("/api/tasks/<int:task_id>")
     def update_task(task_id):
+        """Task Posting"""
         data = request.get_json(silent=True) or {}
         if "completed" not in data or not isinstance(data["completed"], bool):
             return jsonify({"error": "A boolean 'completed' value is required."}), 400
@@ -104,6 +112,7 @@ def create_app(test_config=None):
 
     @app.delete("/api/tasks/<int:task_id>")
     def delete_task(task_id):
+        """Task Deletion"""
         with get_db() as connection:
             cursor = connection.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
         if cursor.rowcount == 0:
