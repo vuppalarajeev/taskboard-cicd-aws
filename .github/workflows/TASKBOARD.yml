@@ -96,7 +96,7 @@ jobs:
           ignore-unfixed: true
 
       - name: Push Image
-        run: docker push "$IMAGE_URI"
+        run: docker push "$Image_uri"
 
   DEPLOY:
     needs: Build-Scan
