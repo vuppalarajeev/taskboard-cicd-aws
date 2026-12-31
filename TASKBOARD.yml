@@ -30,7 +30,7 @@ jobs:
       - name: Code-Linting
         if: ${{ steps.dependencies.outcome == 'success' }}
         working-directory: ./TASK-BOARD
-        run: pylint *.py --output-format=text > ../test_reports/pylint_report.txt
+        run: pylint *.py --output-format=text --fail-under=8.0 > ../test_reports/pylint_report.txt
 
       - name: Code-Testing
         if: ${{ steps.dependencies.outcome == 'success' }}
