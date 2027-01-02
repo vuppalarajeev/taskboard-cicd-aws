@@ -34,7 +34,7 @@ GitHub Actions (Runner)
 ↓
 Code Linting (Pylint) + Code Testing (Pytest)
 ↓
-Upload Test Reports (Artifacts)
+Upload Test Report (Artifacts)
 ↓
 AWS Authentication (OIDC + IAM)
 ↓
@@ -43,6 +43,8 @@ Amazon ECR Login
 Docker Image Building
 ↓
 Image Scanning (Trivy)
+↓
+Upload Trivy Image Scan Report (Artifacts)
 ↓
 Push Image to ECR
 ↓
@@ -94,4 +96,19 @@ to perform tasks.
 Then we Setup Python Test and Execute the Application files and the Application uses Python Programming Language.
 The Third step is to Install the Application Dependencies from the "requirements.txt" file and install them using the Python pip module.
 
-After the Dependencies are successfully installed, a folder is created to store the code testing reports
+After the Dependencies are successfully installed, as the workflow uploads both code testing and code linting reports at once we create a folder to store both of them and upload the folder itself using Artifacts "actions/upload-artifact@v4".
+
+Then the Testing and Linting of the code is done only when the "Imstall-Dependencies" step is succeeded
+-> (if: ${{ steps.dependencies.outcome == 'success' }})
+
+The Code Linting report format is set to "text" and text fails only when the condition is true "--fail-under=8.0".
+-> "working-directory: ./TASK-BOARD" ensures to fetch the application file from the correct location.
+
+The Code Testing report format is generated in the 'JUnit xml' format so that the report is generated in an easily understandable and detailed manner which contains the following test information
+-> Number of tests executed
+-> Passed Tests
+-> Failed Tests
+-> Errors
+-> Execution Format
+
+Here are the Testing and Linting Reports of the TASK-BOARD Application.
