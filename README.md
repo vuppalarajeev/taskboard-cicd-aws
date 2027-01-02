@@ -112,3 +112,31 @@ The Code Testing report format is generated in the 'JUnit xml' format so that th
 -> Execution Format
 
 Here are the Testing and Linting Reports of the TASK-BOARD Application.
+### Pylint Report
+``` text
+************* Module app
+app.py:1:0: C0114: Missing module docstring (missing-module-docstring)
+app.py:10:4: W0621: Redefining name 'app' from outer scope (line 125) (redefined-outer-name)
+
+-----------------------------------
+Your code has been rated at 9.68/10
+```
+
+### Pytest Report
+``` text
+<testsuites name="pytest tests">
+<testsuite name="pytest" errors="0" failures="0" skipped="0" tests="7" time="0.287" timestamp="2027-01-02T17:05:02.938332+00:00" hostname="ip-10-0-135-116">
+<testcase classname="tests.test_app" name="test_home_page_loads" time="0.081"/>
+<testcase classname="tests.test_app" name="test_health_endpoint" time="0.004"/>
+<testcase classname="tests.test_app" name="test_create_and_list_task" time="0.005"/>
+<testcase classname="tests.test_app" name="test_create_task_requires_title" time="0.003"/>
+<testcase classname="tests.test_app" name="test_update_task_completion" time="0.005"/>
+<testcase classname="tests.test_app" name="test_delete_task" time="0.005"/>
+<testcase classname="tests.test_app" name="test_update_missing_task_returns_404" time="0.004"/>
+</testsuite>
+</testsuites>
+```
+
+Then these Reports are Uploaded as Artifacts.
+
+### JOB-2 (Build-Scan)
