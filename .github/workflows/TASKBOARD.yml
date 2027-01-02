@@ -2,6 +2,7 @@ name: TaskBoard_Workflow
 on:
   push:
     branches: main
+    paths-ignore: '**/*.md'
 
 jobs:
   Setup-Installation-Testing:
@@ -94,6 +95,15 @@ jobs:
           exit-code: '1'
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          output: 'trivy-scan-report.txt'
+
+      - name: Upload Trivy Test Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Trivy Scan Report
+          path: trivy-scan-report.txt
+          if-no-files-found: warn
 
       - name: Push Image
         run: docker push "$Image_uri"
