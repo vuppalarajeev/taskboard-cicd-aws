@@ -1,0 +1,97 @@
+# TASKBOARD - CI/CD - AWS
+
+
+### OVERVIEW
+An Automated CI/CD pipeline that tests, scans, builds, pushes and deploys a Dockerized
+application onto an AWS EC2 Instance.
+The Pipeline Integrates Pytest, Pylint, Trivy and Amazon ECR and Amazon Systems Manager
+(SSM), with secure AWS Authentication using OIDC.
+The application is served over HTTPS protocol using Caddy as a Reverse-Proxy and DuckDNS
+for domain resolution.
+
+
+### TECHNOLOGIES USED
+1. The APPLICATION uses Python, Flask API and SQLite for database.
+2. DOCKER is used for Containerization.
+3. GITHUB ACTIONS and YAML are used for the CI/CD workflow.
+4. Amazon Web Services
+   - Virtual Private Cloud (VPC)
+   - Elastic Compute Cloud (EC2)
+   - Elastic Container Registry (ECR)
+   - Identity and Access Management
+   - Amazon Systems Manager
+
+5. OpenID Connect (OIDC) for AWS Authentication.
+6. Trivy for Docker image scanning.
+7. Pytest and PyLint for code testing.
+8. Github for Version Control.
+
+### ARCHITECTURE
+```text
+GitHub Repository
+↓
+GitHub Actions (Runner)
+↓
+Code Linting (Pylint) + Code Testing (Pytest)
+↓
+Upload Test Reports (Artifacts)
+↓
+AWS Authentication (OIDC + IAM)
+↓
+Amazon ECR Login
+↓
+Docker Image Building
+↓
+Image Scanning (Trivy)
+↓
+Push Image to ECR
+↓
+AWS Authentication (OIDC + IAM)
+↓
+Systems Manager (SSM)
+↓
+EC2 Instance
+↓
+Pull Image from ECR (EC2 IAM Role)
+↓
+Stop and Remove Old running container
+↓
+Run Updated Docker Container
+```
+
+### APPLICATION REQUEST FLOW
+
+```text
+Browser
+↓
+DuckDNS (Domain Resolution)
+↓
+EC2 Elastic IP
+↓
+EC2 Instance
+↓
+Caddy Reverse-Proxy (HTTPS port 443)
+↓
+Host Port 8000
+↓
+Container Port 5000
+↓
+TaskBoard Application
+```
+
+Note: DuckDNS resolves the domain name to the Elastic IP. The Browser then establishes a secure HTTPS connection with Caddy on port 443.
+Caddy forwards the requests to the TaskBoard Application Container.
+
+
+## WORKFLOW
+
+The Workflow is Triggered on Push to the MAIN Branch in the Repository.
+### JOB-1 (Setup-Installation-Testing)
+This job Runs on the Ubuntu Latest version in the Actions Runner.
+
+In the first step we used an action "actions-checkout@v4" to access the GitHub Repository and the pushed application files
+to perform tasks.
+Then we Setup Python Test and Execute the Application files and the Application uses Python Programming Language.
+The Third step is to Install the Application Dependencies from the "requirements.txt" file and install them using the Python pip module.
+
+After the Dependencies are successfully installed, a folder is created to store the code testing reports
